@@ -7,6 +7,7 @@ export type Settings = {
   school: 0 | 1;             // Asr: 0 = Shafi/Maliki/Hanbali, 1 = Hanafi
   arabicSize: number;
   showTranslation: boolean;
+  mushafMode: boolean;                       // continuous Quran-page layout (no translation)
   notify: boolean;
   notifyPrayers: Record<string, boolean>;
   prayerOverrides: Record<string, string>;   // prayer name -> "HH:MM" manual override
@@ -28,6 +29,7 @@ const DEFAULTS: Settings = {
   school: 0,
   arabicSize: 30,
   showTranslation: true,
+  mushafMode: false,
   notify: false,
   notifyPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
   prayerOverrides: {},

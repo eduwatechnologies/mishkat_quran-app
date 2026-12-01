@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
 import { requestPinWidget } from "react-native-android-widget";
@@ -18,6 +18,9 @@ import { scheduleAll } from "@/services/notifications";
 import { evaluateKahf } from "@/services/kahf";
 import { refreshWidget } from "@/services/widget";
 import { useDownloads } from "@/services/downloads";
+
+// Public URL where your hosted privacy policy lives (see privacy-policy.html).
+const PRIVACY_URL = "https://YOUR-DOMAIN/privacy-policy.html";
 
 const METHODS = [
   { id: "3", label: "Muslim World League" },
@@ -320,6 +323,12 @@ export default function SettingsScreen() {
                 <Ionicons name="chevron-forward" size={18} color="#4F6B5D" />
               </Row>
               <Row label="Delete downloaded audio" onPress={clearAudio}><Ionicons name="trash-outline" size={20} color="#B5504F" /></Row>
+            </Group>
+
+            <Group title="About">
+              <Row label="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
+                <Ionicons name="open-outline" size={20} color="#4F6B5D" />
+              </Row>
             </Group>
 
             <Text className="text-brand text-xs text-center mt-8 px-8">A sadaqah jariyah in memory of [NAME]</Text>

@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "@/components/Screen";
 import { ShareAyahModal } from "@/components/ShareAyahModal";
+import { AyahWords, highlightIndex, splitWords } from "@/components/AyahWords";
 import { AudioEdition, getAudioEditions } from "@/api/quranApi";
 import { AyahRow, SurahRow, db, getKv, setKv } from "@/db";
 import { usePlayer } from "@/services/audio";
@@ -41,6 +42,7 @@ export default function Player() {
   // Shrink the Arabic for long ayahs so they stay readable within the card.
   const len = a?.arabic?.length ?? 0;
   const arSize = len > 400 ? 21 : len > 280 ? 24 : len > 180 ? 27 : len > 110 ? 31 : 36;
+  const wordIdx = highlightIndex(position, duration, splitWords(a?.arabic ?? "").length);
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -92,7 +94,7 @@ export default function Player() {
                 className="font-amiri text-ink text-center mt-4"
                 style={{ fontSize: arSize, lineHeight: arSize * 1.9, writingDirection: "rtl" }}
               >
-                {a?.arabic}
+                {a ? <AyahWords text={a.arabic} highlight={wordIdx} /> : null}
               </Text>
               <Text className="text-[#2F4F41] text-[15px] leading-6 text-center mt-4">{a?.translation}</Text>
               {error && <Text className="text-[#B5504F] text-center mt-3">{error}</Text>}

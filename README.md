@@ -42,3 +42,4 @@ lock-screen controls), reading plan with daily goal and streak, prayer times, Hi
 ## Next steps
 1. iOS widget (WidgetKit)
 2. Replace `[NAME]` in the dedication line (Home and Settings)
+# mishkat_quran-app
