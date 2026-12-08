@@ -7,7 +7,7 @@ import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Mosque } from "./Mosque";
 
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.quran.app";
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.sodiqabdulazeez.mishkatquran";
 
 type Props = {
   visible: boolean;

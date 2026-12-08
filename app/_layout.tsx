@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { Amiri_400Regular, Amiri_700Bold, useFonts } from "@expo-google-fonts/amiri";
 import { getKv, initDb } from "@/db";
 import { syncQuran } from "@/services/syncQuran";
+import { seedHabits } from "@/services/habits";
 import { usePlayer } from "@/services/audio";
 import { useSettings } from "@/store/settings";
 import * as Notifications from "expo-notifications";
@@ -14,6 +15,7 @@ import { scheduleAll } from "@/services/notifications";
 import { refreshWidget } from "@/services/widget";
 import { startKahfWatch } from "@/services/kahf";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
+import { VersionCheck } from "@/components/VersionCheck";
 
 type Phase = "loading" | "syncing" | "ready" | "error";
 
@@ -25,6 +27,7 @@ export default function RootLayout() {
   const boot = async () => {
     try {
       initDb();
+      seedHabits();
       usePlayer.getState().init();
       useSettings.getState().load();
       if (getKv("synced")) return setPhase("ready");
@@ -39,7 +42,9 @@ export default function RootLayout() {
   useEffect(() => { boot(); }, []);
   useEffect(() => { if (phase !== "ready") return;
     startKahfWatch();
-    scheduleAll().catch(() => {});
+    // Opt-out defaults: reminders are on for everyone, so ask for notification
+    // permission on launch. The OS only shows the prompt once; later launches no-op.
+    scheduleAll(true).catch(() => {});
     refreshWidget().catch(() => {});
     const open = (r: Notifications.NotificationResponse | null) => {
       const route = r?.notification.request.content.data?.route;
@@ -79,6 +84,7 @@ export default function RootLayout() {
         <Stack.Screen name="player" options={{ presentation: "modal" }} />
       </Stack>
       <UpdatePrompt />
+      <VersionCheck />
     </View>
   );
 }

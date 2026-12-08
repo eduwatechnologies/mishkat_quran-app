@@ -12,15 +12,15 @@ import { usePrayerTimes } from "@/hooks/usePrayerTimes";
 import { getTranslationEditions } from "@/api/quranApi";
 import { Settings, useSettings } from "@/store/settings";
 import { usePlayer } from "@/services/audio";
+// [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+// import { isCombinedEdition } from "@/services/audio";
 import { changeTranslation } from "@/services/translation";
 import { scheduleAll } from "@/services/notifications";
 
 import { evaluateKahf } from "@/services/kahf";
 import { refreshWidget } from "@/services/widget";
 import { useDownloads } from "@/services/downloads";
-
-// Public URL where your hosted privacy policy lives (see privacy-policy.html).
-const PRIVACY_URL = "https://YOUR-DOMAIN/privacy-policy.html";
+import { PRIVACY_URL } from "@/config";
 
 const METHODS = [
   { id: "3", label: "Muslim World League" },
@@ -152,6 +152,9 @@ export default function SettingsScreen() {
   const s = useSettings();
   const reciter = usePlayer((p) => p.reciter);
   const setReciter = usePlayer((p) => p.setReciter);
+  // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+  // const translationAudio = usePlayer((p) => isCombinedEdition(p.reciter));
+  // const toggleTranslationAudio = usePlayer((p) => p.toggleTranslationAudio);
   const reciters = useReciters();
   const translations = useCached("translations", getTranslationEditions).data ?? [];
   const { timings, calc, manual } = usePrayerTimes();
@@ -247,6 +250,12 @@ export default function SettingsScreen() {
                 </View>
               </Row>
               <Row label="Show translation"><Switch value={s.showTranslation} onValueChange={(v) => s.update({ showTranslation: v })} trackColor={{ true: "#17885A" }} /></Row>
+              {/* [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+              <Row label="Read translation after each ayah">
+                <Switch value={translationAudio} onValueChange={() => toggleTranslationAudio()} trackColor={{ true: "#17885A" }} />
+              </Row>
+              <Text className="text-muted text-xs py-3 leading-5">Plays the Arabic recitation, then the English translation, for each ayah. Uses a reciter that offers a combined edition.</Text>
+              */}
               <Row label="Translation" onPress={() => setPicker("translation")}>
                 <Text className="text-muted text-sm mr-1 max-w-[160px]" numberOfLines={1}>{trName?.englishName ?? s.translation}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#4F6B5D" />
@@ -287,6 +296,19 @@ export default function SettingsScreen() {
               <Row label="Random Juz every morning"><Switch value={s.morningJuz} onValueChange={(v) => change({ morningJuz: v })} trackColor={{ true: "#17885A" }} /></Row>
               {s.morningJuz && <Row label="Time"><Hours value={s.juzHour} options={[5, 6, 7, 8]} onPick={(h) => change({ juzHour: h })} /></Row>}
               <Text className="text-muted text-xs py-3 leading-5">A different Juz is chosen for you each day. The reminder opens it in the reader.</Text>
+            </Group>
+
+            <Group title="Habits">
+              <Row label="Grace days per month">
+                <View className="flex-row gap-1.5">
+                  {[0, 1, 2, 3].map((n) => (
+                    <Pressable key={n} onPress={() => s.update({ habitGraceDays: n })} className={`h-10 w-10 items-center justify-center rounded-full ${s.habitGraceDays === n ? "bg-ink" : "bg-tint"}`}>
+                      <Text className={`text-[13px] font-bold ${s.habitGraceDays === n ? "text-white" : "text-brand"}`}>{n}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Row>
+              <Text className="text-muted text-xs py-3 leading-5">Gentle streaks. Use a grace day to cover a missed day without breaking your run. Open Habits to track prayers, Quran reading and adhkār.</Text>
             </Group>
 
             <Group title="Friday · Surah Al-Kahf">

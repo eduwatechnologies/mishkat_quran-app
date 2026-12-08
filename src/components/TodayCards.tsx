@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useCached } from "@/hooks/useCached";
 import { dateKey, getEventsToday, getNames, getPrayToday, pick } from "@/api/islamic";
-import { juzOfDay, juzRoute } from "@/services/juz";
 
 type Card = { key: string; node: React.ReactNode };
 
@@ -27,7 +26,6 @@ export function TodayCards() {
   const recitations = day ? day.adhkaars.length + day.duas.length + day.salawaats.length : 0;
   const ev = events?.events[0];
   const nameOfDay = names && names.length ? names[dayOfYear() % names.length] : null;
-  const juz = juzOfDay();
 
   const items = useMemo(() => {
     const arr: Card[] = [
@@ -79,27 +77,8 @@ export function TodayCards() {
       });
     }
 
-    if (juz) {
-      arr.push({
-        key: "juz",
-        node: (
-          <Pressable onPress={() => router.push(juzRoute(juz))} className="mx-4 flex-row items-center rounded-3xl bg-[#0B3B27] p-4">
-            <View className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#12432F]">
-              <Text className="text-[#7BE3AC] text-[15px] font-bold">{juz.juz}</Text>
-            </View>
-            <View className="flex-1">
-              <Text className="text-[#7BE3AC] text-[11px] font-bold tracking-wide">TODAY'S JUZ · {juz.juz}/30</Text>
-              <Text className="text-[#E9FBF1] text-base font-semibold mt-0.5">Read Juz {juz.juz}</Text>
-              <Text className="text-[#BFE3CF] text-[13px]">Starts at {juz.englishName} {juz.surah}:{juz.ayah}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#7BE3AC" />
-          </Pressable>
-        ),
-      });
-    }
-
     return arr;
-  }, [day, pray, recitations, ev, events, nameOfDay, juz]);
+  }, [day, pray, recitations, ev, events, nameOfDay]);
 
   const listRef = useRef<FlatList<Card>>(null);
   const idx = useRef(0);

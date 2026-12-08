@@ -1,16 +1,27 @@
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Screen } from "@/components/Screen";
 import { PRAYERS, formatCountdown, usePrayerTimes } from "@/hooks/usePrayerTimes";
+import { getHabit, getLog, isComplete, iso, prayerHabitId, toggleHabit } from "@/services/habits";
 
 const ARABIC: Record<string, string> = { Fajr: "الفجر", Dhuhr: "الظهر", Asr: "العصر", Maghrib: "المغرب", Isha: "العشاء" };
 
 export default function Salah() {
   const { timings, hijri, next, remainingMs, fraction, statusOf, error } = usePrayerTimes();
   const { width } = useWindowDimensions();
+  const [, force] = useState(0);
+  const date0 = iso();
+
+  useFocusEffect(useCallback(() => { force((v) => v + 1); }, []));
+
+  const onLog = (name: string) => {
+    const h = getHabit(prayerHabitId(name));
+    if (h) { toggleHabit(h, date0); force((v) => v + 1); }
+  };
 
   // Dial geometry scales with screen width so the arc is never clipped.
   const pad = 26;
@@ -57,17 +68,21 @@ export default function Salah() {
         {PRAYERS.map((p) => {
           const st = timings ? statusOf(p) : "upcoming";
           const isNext = st === "next";
+          const habit = getHabit(prayerHabitId(p));
+          const logged = !!habit && isComplete(habit, getLog(habit.id, date0));
           const row = (
-            <View className="h-18 flex-row items-center px-4 py-2">
+            <Pressable onPress={() => onLog(p)} className="h-18 flex-row items-center px-4 py-2">
               <View className="flex-1">
                 <Text className={`text-base text-[#08301F] ${isNext ? "font-bold" : "font-semibold"}`}>{p}</Text>
                 <Text className="font-amiri text-[15px] text-ink/80">{ARABIC[p]}</Text>
               </View>
               <Text className="mr-3 text-lg font-bold text-ink">{timings?.[p] ?? "--:--"}</Text>
-              <View className={`h-[30px] w-[30px] items-center justify-center rounded-full ${isNext ? "bg-white/70" : st === "done" ? "bg-tint" : "bg-[#EEF3F0]"}`}>
-                <Ionicons name={st === "done" ? "checkmark" : "notifications-outline"} size={16} color={st === "upcoming" ? "#4F6B5D" : st === "done" ? "#0F7A49" : "#0B3B27"} />
+              <View className={`h-[30px] w-[30px] items-center justify-center rounded-full ${logged ? "bg-deep" : isNext ? "bg-white/70" : "bg-[#EEF3F0]"}`}>
+                {logged
+                  ? <Ionicons name="checkmark" size={16} color="#fff" />
+                  : <Ionicons name="ellipse-outline" size={16} color={isNext ? "#0B3B27" : "#4F6B5D"} />}
               </View>
-            </View>
+            </Pressable>
           );
           return (
             <View key={p} className="mx-4 mb-2 overflow-hidden rounded-[18px]">
@@ -79,6 +94,8 @@ export default function Salah() {
             </View>
           );
         })}
+
+        <Text className="text-muted text-xs text-center mt-1 mb-2">Tap a prayer to log it in Habits.</Text>
 
         <Pressable onPress={() => router.push("/qibla")} className="mx-4 mt-1 flex-row items-center rounded-[18px] border border-line bg-white/75 px-4 py-3.5">
           <Ionicons name="compass-outline" size={24} color="#0F7A49" />

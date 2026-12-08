@@ -37,7 +37,7 @@ lock-screen controls), reading plan with daily goal and streak, prayer times, Hi
   highlighted prayer can lag a little. It shows saved times for the next 3 to 4 days, so open the app now and then. iOS widget is not included.
 - **Exact alarms / battery:** the app declares `SCHEDULE_EXACT_ALARM`. On Android 14+ the user must allow it (Settings > Reliable reminders). Google Play
   reviews this permission; if you publish, be ready to explain it is for prayer-time reminders.
-- **Before publishing:** change the placeholder app id `com.quran.app` in `app.json` (android.package and ios.bundleIdentifier).
+- **App id:** `com.sodiqabdulazeez.mishkatquran` (`app.json` android.package and ios.bundleIdentifier). This is permanent once published to the Play Store.
 
 ## Next steps
 1. iOS widget (WidgetKit)

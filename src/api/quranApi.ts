@@ -23,6 +23,31 @@ export type AudioEdition = { identifier: string; englishName: string; name: stri
 export const getAudioEditions = () =>
   get<AudioEdition[]>(`/edition?format=audio&language=ar&type=versebyverse`);
 
+// [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+// Combined "reciter + English translation" editions. Each ayah file plays the Arabic
+// recitation and then its English translation, so the player needs no extra logic.
+// They are static, so we keep them here rather than fetching them (the reciter list
+// is cached, and this also surfaces them for users with an older cache).
+/*
+export const COMBINED_AUDIO_EDITIONS: AudioEdition[] = [
+  {
+    identifier: "en.misharyrashidalafasyenglishtranslationsaheehibrahimwalk",
+    englishName: "Mishary Rashid Alafasy · Arabic + English (Saheeh)",
+    name: "مشاري راشد العفاسي + English",
+  },
+  {
+    identifier: "en.muhammadayyubenglishtranslationmuhsinkhanmikaalwaters",
+    englishName: "Muhammad Ayyub · Arabic + English (Muhsin Khan)",
+    name: "محمد أيوب + English",
+  },
+  {
+    identifier: "en.sudaisandshuraymenglishtranslationpickthallaslamathar",
+    englishName: "Sudais & Shuraym · Arabic + English (Pickthall)",
+    name: "السديس والشريم + English",
+  },
+];
+*/
+
 export type AudioAyah = { numberInSurah: number; audio: string };
 export const getSurahAudio = (surah: number, reciter: string) =>
   get<{ ayahs: AudioAyah[] }>(`/surah/${surah}/${reciter}`);

@@ -7,6 +7,8 @@ import { ShareAyahModal } from "@/components/ShareAyahModal";
 import { AyahWords, highlightIndex, splitWords } from "@/components/AyahWords";
 import { AyahRow, SurahRow, db, setKv } from "@/db";
 import { usePlayer } from "@/services/audio";
+// [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+// import { isCombinedEdition } from "@/services/audio";
 import { useSettings } from "@/store/settings";
 import { recordPages } from "@/services/plan";
 import { DownloadButton } from "@/components/DownloadButton";
@@ -33,6 +35,9 @@ export default function Reader() {
   const playing = usePlayer((s) => s.playing);
   const playSurah = usePlayer((s) => s.playSurah);
   const toggle = usePlayer((s) => s.toggle);
+  // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+  // const toggleTranslationAudio = usePlayer((s) => s.toggleTranslationAudio);
+  // const translationAudio = usePlayer((s) => isCombinedEdition(s.reciter));
   const playingAyah = usePlayer((s) => (s.surah === surahNo ? s.tracks[s.index]?.ayah ?? null : null));
   // Which word of the playing ayah is being recited (approx. from audio progress).
   const wordIdx = usePlayer((s) => {
@@ -85,6 +90,16 @@ export default function Reader() {
         <Pressable onPress={() => router.back()} accessibilityLabel="Back" className="h-11 w-11 items-center justify-center">
           <Ionicons name="chevron-back" size={26} color="#0B3B27" />
         </Pressable>
+        {/* [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+        <Pressable
+          onPress={() => toggleTranslationAudio()}
+          accessibilityLabel="Read translation after each ayah"
+          accessibilityState={{ selected: translationAudio }}
+          className="h-11 w-11 items-center justify-center"
+        >
+          <Ionicons name={translationAudio ? "language" : "language-outline"} size={22} color={translationAudio ? "#0F7A49" : "#4F6B5D"} />
+        </Pressable>
+        */}
         <View className="w-11" />
         <View className="flex-1 items-center">
           <Text className="text-ink text-[17px] font-bold">{surah?.englishName}</Text>

@@ -7,8 +7,16 @@ import { Screen } from "@/components/Screen";
 import { Mosque } from "@/components/Mosque";
 import { TodayCards } from "@/components/TodayCards";
 import { DailyGoalCard } from "@/components/DailyGoalCard";
+import { HabitTodayCard } from "@/components/HabitTodayCard";
 import { PRAYERS, usePrayerTimes } from "@/hooks/usePrayerTimes";
 import { db, getKv } from "@/db";
+import { juzOfDay, juzRoute } from "@/services/juz";
+
+// Display times in the West African 12-hour format, e.g. "5:30 PM".
+const fmt12 = (d: Date) => {
+  const h = d.getHours();
+  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
 
 export default function Home() {
   const { timings, hijri, next, remainingMs, statusOf, error } = usePrayerTimes();
@@ -25,6 +33,7 @@ export default function Home() {
   );
 
   const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+  const juz = juzOfDay();
 
   return (
     <Screen>
@@ -45,7 +54,7 @@ export default function Home() {
             NEXT PRAYER · {next ? next.name.toUpperCase() : "…"}
           </Text>
           <Text className="text-[#08301F] text-6xl font-bold">
-            {next ? next.at.toTimeString().slice(0, 5) : "--:--"}
+            {next ? fmt12(next.at) : "--:--"}
           </Text>
           <View className="self-start rounded-2xl bg-white/65 px-3.5 py-1.5 mt-1">
             <Text className="text-[#08301F] text-[13px] font-semibold">
@@ -77,6 +86,8 @@ export default function Home() {
 
         <DailyGoalCard />
 
+        <HabitTodayCard />
+
         <Pressable
           onPress={() => router.push(last ? `/surah/${last.surah}?ayah=${last.ayah}` : "/surah/1")}
           className="mx-4 mt-3 flex-row items-center rounded-3xl bg-[#FDEBD3] p-4"
@@ -87,6 +98,20 @@ export default function Home() {
           </View>
           <View className="rounded-2xl bg-ink px-5 py-3"><Text className="text-white font-semibold">{last ? "Resume" : "Open"}</Text></View>
         </Pressable>
+
+        {juz && (
+          <Pressable onPress={() => router.push(juzRoute(juz))} className="mx-4 mt-3 flex-row items-center rounded-3xl bg-[#0B3B27] p-4">
+            <View className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#12432F]">
+              <Text className="text-[#7BE3AC] text-[15px] font-bold">{juz.juz}</Text>
+            </View>
+            <View className="flex-1">
+              <Text className="text-[#7BE3AC] text-[11px] font-bold tracking-wide">TODAY'S JUZ · {juz.juz}/30</Text>
+              <Text className="text-[#E9FBF1] text-base font-semibold mt-0.5">Read Juz {juz.juz}</Text>
+              <Text className="text-[#BFE3CF] text-[13px]">Starts at {juz.englishName} {juz.surah}:{juz.ayah}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#7BE3AC" />
+          </Pressable>
+        )}
 
         <TodayCards />
       </ScrollView>

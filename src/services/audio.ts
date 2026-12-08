@@ -5,6 +5,29 @@ import { db, getKv, setKv } from "@/db";
 import { isDownloaded, localUri } from "./audioFiles";
 
 export const DEFAULT_RECITER = "ar.alafasy";
+
+// [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+// import { COMBINED_AUDIO_EDITIONS } from "@/api/quranApi";
+/*
+export const DEFAULT_COMBINED_RECITER = "en.misharyrashidalafasyenglishtranslationsaheehibrahimwalk";
+
+// Combined editions bundle the Arabic recitation and its English translation into a
+// single file per ayah, so they can't be paired with an arbitrary reciter. These maps
+// let the "read the translation after each ayah" toggle swap between a plain reciter
+// and its combined counterpart.
+const COMBINED_SET = new Set(COMBINED_AUDIO_EDITIONS.map((e) => e.identifier));
+const BASE_TO_COMBINED: Record<string, string> = {
+  "ar.alafasy": "en.misharyrashidalafasyenglishtranslationsaheehibrahimwalk",
+  "ar.misharyrashidalafasy": "en.misharyrashidalafasyenglishtranslationsaheehibrahimwalk",
+  "ar.muhammadayyub": "en.muhammadayyubenglishtranslationmuhsinkhanmikaalwaters",
+  "ar.abdurrahmaansudais": "en.sudaisandshuraymenglishtranslationpickthallaslamathar",
+  "ar.saoodshuraym": "en.sudaisandshuraymenglishtranslationpickthallaslamathar",
+  "ar.sudaisshuraymnaeemsultan": "en.sudaisandshuraymenglishtranslationpickthallaslamathar",
+};
+
+export const isCombinedEdition = (id: string) => COMBINED_SET.has(id);
+*/
+
 type Track = { ayah: number; url: string };
 
 type PlayerState = {
@@ -24,6 +47,8 @@ type PlayerState = {
   next: () => void;
   prev: () => void;
   setReciter: (id: string) => Promise<void>;
+  // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+  // toggleTranslationAudio: () => Promise<void>;
   toggleRepeat: () => void;
 };
 
@@ -53,7 +78,10 @@ function updateLockScreen(p: AudioPlayer, ayah: number) {
   if (surah == null) return;
   const name = db.getFirstSync<{ englishName: string }>("SELECT englishName FROM surahs WHERE number = ?", [surah])?.englishName ?? `Surah ${surah}`;
   const rc = getKv("reciters");
-  const reciterName = (rc ? (JSON.parse(rc) as { identifier: string; englishName: string }[]).find((r) => r.identifier === reciter)?.englishName : null) ?? reciter;
+  const reciterName = (rc ? (JSON.parse(rc) as { identifier: string; englishName: string }[]).find((r) => r.identifier === reciter)?.englishName : null)
+    // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+    // ?? COMBINED_AUDIO_EDITIONS.find((e) => e.identifier === reciter)?.englishName
+    ?? reciter;
   const meta = { title: `${name} · Ayah ${ayah}`, artist: reciterName, albumTitle: "Quran" };
   if (!lockActive) { p.setActiveForLockScreen(true, meta, { showSeekBackward: false, showSeekForward: false }); lockActive = true; }
   else p.updateLockScreenMetadata(meta);
@@ -112,9 +140,19 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   toggle: () => {
     const p = ensurePlayer();
     if (get().tracks.length === 0) return;
-    if (get().playing) p.pause();
-    else if (get().duration === 0) load(get().index);
-    else p.play();
+    // Treat the player as playing if either the native player or the mirrored store
+    // field says so. The mirror only updates on the status listener (up to 500ms late),
+    // and the native flag can lag while a remote stream buffers, so checking both stops
+    // a pause tap from falling through and re-starting playback.
+    if (p.playing || get().playing) {
+      p.pause();
+      set({ playing: false });
+    } else if (get().duration === 0) {
+      load(get().index);
+    } else {
+      p.play();
+      set({ playing: true });
+    }
   },
 
   next: () => { const { index, tracks } = get(); if (index < tracks.length - 1) load(index + 1); },
@@ -122,10 +160,28 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 
   setReciter: async (id) => {
     setKv("reciter", id);
+    // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+    // if (!isCombinedEdition(id)) setKv("baseReciter", id);
     const { surah, tracks, index } = get();
     set({ reciter: id });
     if (surah != null) await get().playSurah(surah, tracks[index]?.ayah ?? 1);
   },
+
+  // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+  // "Read the translation after each ayah": swap between the plain reciter and the
+  // combined Arabic + English edition (used when the current reciter has one).
+  /*
+  toggleTranslationAudio: async () => {
+    const current = get().reciter;
+    if (isCombinedEdition(current)) {
+      const base = getKv("baseReciter") ?? DEFAULT_RECITER;
+      await get().setReciter(isCombinedEdition(base) ? DEFAULT_RECITER : base);
+    } else {
+      setKv("baseReciter", current);
+      await get().setReciter(BASE_TO_COMBINED[current] ?? DEFAULT_COMBINED_RECITER);
+    }
+  },
+  */
 
   toggleRepeat: () => set((s) => ({ repeat: !s.repeat })),
 }));

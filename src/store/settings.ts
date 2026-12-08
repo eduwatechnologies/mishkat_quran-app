@@ -21,6 +21,7 @@ export type Settings = {
   ayahHour: number;
   morningJuz: boolean;                        // read a random Juz every morning
   juzHour: number;                            // "HH:00" reminder hour
+  habitGraceDays: number;                     // gentle streaks: grace days allowed per month
 };
 
 const DEFAULTS: Settings = {
@@ -30,19 +31,22 @@ const DEFAULTS: Settings = {
   arabicSize: 30,
   showTranslation: true,
   mushafMode: false,
-  notify: false,
+  // Opt-out by design: every reminder/feature toggle starts ON for new users, who can
+  // then disable any of them in Settings. Notification permission is requested at launch.
+  notify: true,
   notifyPrayers: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
   prayerOverrides: {},
-  readingReminder: false,
+  readingReminder: true,
   readingHour: 20,
-  fridayReminder: false,
-  kahfEnabled: false,
+  fridayReminder: true,
+  kahfEnabled: true,
   kahfStart: "06:00",
   kahfEnd: "07:00",
-  ayahOfDay: false,
+  ayahOfDay: true,
   ayahHour: 9,
-  morningJuz: false,
+  morningJuz: true,
   juzHour: 6,
+  habitGraceDays: 1,
 };
 
 type Store = Settings & { load: () => void; update: (p: Partial<Settings>) => void };

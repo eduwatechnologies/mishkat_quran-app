@@ -18,6 +18,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="quran" options={{ title: "Quran", tabBarIcon: icon("book-outline") }} />
       <Tabs.Screen name="salah" options={{ title: "Salah", tabBarIcon: icon("time-outline") }} />
+      <Tabs.Screen name="habits" options={{ title: "Habits", tabBarIcon: icon("checkmark-circle-outline") }} />
       <Tabs.Screen name="tasbih" options={{ title: "Tasbih", tabBarIcon: icon("radio-button-on-outline") }} />
     </Tabs>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -6,27 +6,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "@/components/Screen";
 import { ShareAyahModal } from "@/components/ShareAyahModal";
 import { AyahWords, highlightIndex, splitWords } from "@/components/AyahWords";
-import { AudioEdition, getAudioEditions } from "@/api/quranApi";
-import { AyahRow, SurahRow, db, getKv, setKv } from "@/db";
+import { AyahRow, SurahRow, db } from "@/db";
 import { usePlayer } from "@/services/audio";
+// [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+// import { isCombinedEdition } from "@/services/audio";
+import { useReciters } from "@/hooks/useReciters";
 import { DownloadButton } from "@/components/DownloadButton";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function useReciters() {
-  const [list, setList] = useState<AudioEdition[]>(() => {
-    const c = getKv("reciters");
-    return c ? JSON.parse(c) : [];
-  });
-  useEffect(() => {
-    if (list.length) return;
-    getAudioEditions().then((l) => { setKv("reciters", JSON.stringify(l)); setList(l); }).catch(() => {});
-  }, [list.length]);
-  return list;
-}
-
 export default function Player() {
   const { surah, tracks, index, playing, loading, position, duration, repeat, reciter, error, toggle, next, prev, toggleRepeat, setReciter } = usePlayer();
+  // [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+  // const toggleTranslationAudio = usePlayer((s) => s.toggleTranslationAudio);
+  // const translationAudio = usePlayer((s) => isCombinedEdition(s.reciter));
   const [picking, setPicking] = useState(false);
   const [share, setShare] = useState<AyahRow | null>(null);
   const reciters = useReciters();
@@ -126,11 +119,16 @@ export default function Player() {
             <Pressable onPress={next} accessibilityLabel="Next ayah" className="h-12 w-12 items-center justify-center rounded-full bg-white/70 border border-line"><Ionicons name="play-skip-forward" size={20} color="#0F7A49" /></Pressable>
           </View>
 
-          <View className="flex-row justify-center gap-2">
+          <View className="flex-row flex-wrap justify-center gap-2">
             <Pressable onPress={() => setPicking(true)} className="rounded-full border border-line bg-white/70 px-4 py-3"><Text className="text-ink text-[13px] font-medium">{reciterName}</Text></Pressable>
             <Pressable onPress={toggleRepeat} className={`rounded-full border px-4 py-3 ${repeat ? "bg-ink border-ink" : "bg-white/70 border-line"}`}>
               <Text className={`text-[13px] font-medium ${repeat ? "text-white" : "text-ink"}`}>Repeat ayah</Text>
             </Pressable>
+            {/* [TRANSLATION-AUDIO FEATURE — DISABLED] Re-enable in the next release.
+            <Pressable onPress={toggleTranslationAudio} className={`rounded-full border px-4 py-3 ${translationAudio ? "bg-ink border-ink" : "bg-white/70 border-line"}`}>
+              <Text className={`text-[13px] font-medium ${translationAudio ? "text-white" : "text-ink"}`}>Translation</Text>
+            </Pressable>
+            */}
           </View>
           {surah != null && <DownloadButton surah={surah} label />}
         </View>

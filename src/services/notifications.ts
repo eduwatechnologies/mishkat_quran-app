@@ -7,6 +7,7 @@ import { db, getKv, setKv } from "@/db";
 import { getCoords } from "./location";
 import { dailyGoal } from "./plan";
 import { juzOfDay, juzRoute } from "./juz";
+import { listHabits } from "./habits";
 import { useSettings } from "@/store/settings";
 
 Notifications.setNotificationHandler({
@@ -38,7 +39,8 @@ function ayahOfDay(d: Date) {
 export async function scheduleAll(askPermission = false): Promise<"off" | "denied" | "ok"> {
   const s = useSettings.getState();
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!(s.notify || s.readingReminder || s.fridayReminder || s.ayahOfDay || s.morningJuz)) return "off";
+  const habitReminders = listHabits().filter((h) => h.reminderTime);
+  if (!(s.notify || s.readingReminder || s.fridayReminder || s.ayahOfDay || s.morningJuz || habitReminders.length)) return "off";
 
   let perm = await Notifications.getPermissionsAsync();
   if (!perm.granted && askPermission) perm = await Notifications.requestPermissionsAsync();
@@ -65,6 +67,23 @@ export async function scheduleAll(askPermission = false): Promise<"off" | "denie
       content: { title: "Jumuʿah Mubārak", body: "Read Surah Al-Kahf and send blessings upon the Prophet ﷺ today.", data: { route: "/surah/18" } },
       trigger: { type: T.WEEKLY, weekday: 6, hour: fh, minute: fm, channelId: "reminders" },
     });
+  }
+  // habit reminders (repeating). weekday is 1 = Sunday … 7 = Saturday.
+  for (const h of habitReminders) {
+    const [hh, mm] = h.reminderTime!.split(":").map(Number);
+    const content = { title: h.name, body: "A moment for your habit.", data: { route: `/habit/${encodeURIComponent(h.id)}` } };
+    const when =
+      h.frequency.kind === "daily" ? [null]
+      : h.frequency.kind === "weekly" ? [h.frequency.day]
+      : h.frequency.days;
+    for (const day of when) {
+      await Notifications.scheduleNotificationAsync({
+        content,
+        trigger: day === null
+          ? { type: T.DAILY, hour: hh, minute: mm, channelId: "reminders" }
+          : { type: T.WEEKLY, weekday: day + 1, hour: hh, minute: mm, channelId: "reminders" },
+      });
+    }
   }
 
   // next 7 days: prayer times + ayah of the day
