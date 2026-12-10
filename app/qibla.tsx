@@ -3,7 +3,7 @@ import { Pressable, Text, Vibration, View } from "react-native";
 import { router } from "expo-router";
 import * as Location from "expo-location";
 import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from "react-native-svg";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "@/components/Screen";
 import { getQibla } from "@/api/aladhan";
 import { getCoords } from "@/services/location";

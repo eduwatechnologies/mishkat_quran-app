@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "@/components/Screen";
 import { ShareAyahModal } from "@/components/ShareAyahModal";
 import { AyahWords, highlightIndex, splitWords } from "@/components/AyahWords";

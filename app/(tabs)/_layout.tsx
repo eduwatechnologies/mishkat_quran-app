@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 const icon = (name: keyof typeof Ionicons.glyphMap) =>
   ({ color, size }: { color: string; size: number }) => <Ionicons name={name} size={size} color={color} />;

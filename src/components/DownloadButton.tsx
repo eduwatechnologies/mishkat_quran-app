@@ -1,5 +1,5 @@
 import { Alert, Pressable, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePlayer } from "@/services/audio";
 import { useDownloads } from "@/services/downloads";
 import { isDownloaded } from "@/services/audioFiles";

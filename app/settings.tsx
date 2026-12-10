@@ -4,7 +4,7 @@ import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
 import { requestPinWidget } from "react-native-android-widget";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "@/components/Screen";
 import { useCached } from "@/hooks/useCached";
 import { useReciters } from "@/hooks/useReciters";

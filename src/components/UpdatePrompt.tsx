@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, Text, View } from "react-native";
 import * as Updates from "expo-updates";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 export function UpdatePrompt() {
   const { isUpdateAvailable, isUpdatePending, isDownloading } = Updates.useUpdates();

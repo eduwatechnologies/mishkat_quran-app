@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Screen } from "@/components/Screen";
 import { PRAYERS, formatCountdown, usePrayerTimes } from "@/hooks/usePrayerTimes";
@@ -83,6 +83,12 @@ export default function Salah() {
         <Pressable onPress={() => router.push("/qibla")} className="mx-4 mt-1 flex-row items-center rounded-[18px] border border-line bg-white/75 px-4 py-3.5">
           <Ionicons name="compass-outline" size={24} color="#0F7A49" />
           <Text className="flex-1 ml-3 text-sm font-semibold text-ink">Qibla direction</Text>
+          <Ionicons name="chevron-forward" size={18} color="#4F6B5D" />
+        </Pressable>
+
+        <Pressable onPress={() => router.push("/mosques")} className="mx-4 mt-2 flex-row items-center rounded-[18px] border border-line bg-white/75 px-4 py-3.5">
+          <Ionicons name="location-outline" size={24} color="#0F7A49" />
+          <Text className="flex-1 ml-3 text-sm font-semibold text-ink">Mosque Finder</Text>
           <Ionicons name="chevron-forward" size={18} color="#4F6B5D" />
         </Pressable>
       </ScrollView>

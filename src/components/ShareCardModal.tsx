@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import * as MediaLibrary from "expo-media-library";
 import QRCode from "react-native-qrcode-svg";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Mosque } from "./Mosque";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.quran.app";
@@ -83,8 +83,8 @@ export function ShareCardModal({ visible, onClose, headerRight, heading, arabic 
 
             <View className="px-6 pb-6 pt-6">
               <View className="flex-row items-center">
-                <Ionicons name="moon" size={13} color="#7BE3AC" />
-                <Text className="ml-1.5 text-[12px] font-bold tracking-[2px] text-[#7BE3AC]">MISHKAT</Text>
+                <Image source={require("../../assets/logo-badge.png")} style={{ width: 26, height: 26 }} />
+                <Text className="ml-2 text-[12px] font-bold tracking-[2px] text-[#7BE3AC]">MISHKAT</Text>
                 <View className="flex-1" />
                 {!!headerRight && <Text className="text-[11px] font-medium text-[#BFE3CF]">{headerRight}</Text>}
               </View>

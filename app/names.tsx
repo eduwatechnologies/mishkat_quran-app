@@ -1,6 +1,6 @@
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "@/components/Screen";
 import { useCached } from "@/hooks/useCached";
 import { getNames } from "@/api/islamic";
