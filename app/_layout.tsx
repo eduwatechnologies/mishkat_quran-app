@@ -6,7 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "@expo-google-fonts/amiri/useFonts";
 import { Amiri_400Regular } from "@expo-google-fonts/amiri/400Regular";
 import { Amiri_700Bold } from "@expo-google-fonts/amiri/700Bold";
-import { getKv, initDb } from "@/db";
+import { getKv, initDb, setKv } from "@/db";
 import { syncQuran } from "@/services/syncQuran";
 import { usePlayer } from "@/services/audio";
 import { useSettings } from "@/store/settings";
@@ -16,6 +16,7 @@ import { scheduleAll } from "@/services/notifications";
 import { refreshWidget } from "@/services/widget";
 import { startKahfWatch } from "@/services/kahf";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
+import { IntroFlow } from "@/components/nur/IntroFlow";
 
 type Phase = "loading" | "syncing" | "ready" | "error";
 
@@ -23,15 +24,21 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Amiri_400Regular, Amiri_700Bold });
   const [phase, setPhase] = useState<Phase>("loading");
   const [msg, setMsg] = useState("Preparing your Quran…");
+  const [showIntro, setShowIntro] = useState(false);
 
   const boot = async () => {
     try {
       initDb();
       usePlayer.getState().init();
       useSettings.getState().load();
-      if (getKv("synced")) return setPhase("ready");
+      const firstLaunch = !getKv("seenIntro");
+      if (getKv("synced")) {
+        setShowIntro(firstLaunch);
+        return setPhase("ready");
+      }
       setPhase("syncing");
       await syncQuran(setMsg);
+      setShowIntro(firstLaunch);
       setPhase("ready");
     } catch (e: any) {
       setMsg(e?.message ?? "Something went wrong");
@@ -72,6 +79,16 @@ export default function RootLayout() {
           </>
         )}
       </View>
+    );
+  }
+  if (showIntro) {
+    return (
+      <IntroFlow
+        onDone={() => {
+          setKv("seenIntro", "1");
+          setShowIntro(false);
+        }}
+      />
     );
   }
   return (

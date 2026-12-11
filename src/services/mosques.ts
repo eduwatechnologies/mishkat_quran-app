@@ -59,20 +59,52 @@ export type NewMosque = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isDbId = (id: string) => UUID.test(id);
 
-const OVERPASS = "https://overpass-api.de/api/interpreter";
-
 // ---------------------------------------------------------------------------
 // OpenStreetMap (Overpass)
 // ---------------------------------------------------------------------------
 
+// Mirrors tried in order. The main instance bans IPs aggressively, and some
+// mirrors require a real User-Agent, so we send one and fall through on any
+// non-JSON / {error} / {remark} reply.
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
+
+const OVERPASS_UA = "MishKat/1.0 (mosque finder; OSM data)";
+
 async function overpass(query: string): Promise<any[]> {
-  const res = await fetch(OVERPASS, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "data=" + encodeURIComponent(query),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  return (await res.json()).elements ?? [];
+  let lastError: unknown = new Error("Overpass unavailable");
+  for (const url of OVERPASS_ENDPOINTS) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": OVERPASS_UA,
+          Accept: "application/json",
+        },
+        body: "data=" + encodeURIComponent(query),
+      });
+      const text = await res.text();
+      let json: any;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        // Bans and rate limits come back as an HTML page, often with HTTP 200.
+        throw new Error(`HTTP ${res.status} (non-JSON reply)`);
+      }
+      // Overpass reports bans/limits/timeouts in the body while returning 200.
+      if (json.error) throw new Error(String(json.error));
+      if (json.remark) throw new Error(String(json.remark));
+      return json.elements ?? [];
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Overpass unavailable");
 }
 
 function osmAddress(t: Record<string, any>): string | null {
@@ -144,7 +176,12 @@ function merge(results: Mosque[][], origin: Coords): Mosque[] {
 // Public API
 // ---------------------------------------------------------------------------
 
-const NEARBY_QUERY = (lat: number, lng: number, radiusM: number) => `
+// Default area: Bama. The map opens on Bama's mosques regardless of whether
+// the user shares their location.
+export const BAMA: Coords & { name: string } = { lat: 11.5209, lng: 13.6899, name: "Bama" };
+export const BAMA_RADIUS_M = 15000;
+
+const AREA_QUERY = (lat: number, lng: number, radiusM: number) => `
 [out:json][timeout:25];
 (
   node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusM},${lat},${lng});
@@ -153,21 +190,26 @@ const NEARBY_QUERY = (lat: number, lng: number, radiusM: number) => `
 );
 out center tags;`;
 
-export async function getNearby(origin: Coords, radiusM = 5000): Promise<Mosque[]> {
+// Queries the area around `center` within radiusM, but measures and sorts
+// results by their distance from `origin` (the user when known, else the
+// area centre).
+async function fetchArea(center: Coords, radiusM: number, origin: Coords): Promise<Mosque[]> {
   const tasks: PromiseLike<Mosque[]>[] = [];
 
   if (isApiConfigured) {
     tasks.push(
       apiFetch<Mosque[]>("/mosques/nearby", {
         method: "POST",
-        body: { lat: origin.lat, lng: origin.lng, radius: radiusM },
+        body: { lat: center.lat, lng: center.lng, radius: radiusM },
       })
     );
   }
 
-  tasks.push(overpass(NEARBY_QUERY(origin.lat, origin.lng, radiusM)).then((els) =>
-    els.map((el) => osmToMosque(el, origin)).filter((m): m is Mosque => m != null)
-  ));
+  tasks.push(
+    overpass(AREA_QUERY(center.lat, center.lng, radiusM)).then((els) =>
+      els.map((el) => osmToMosque(el, origin)).filter((m): m is Mosque => m != null)
+    )
+  );
 
   const settled = await Promise.allSettled(tasks);
   const lists = settled.filter((s) => s.status === "fulfilled").map((s) => (s as PromiseFulfilledResult<Mosque[]>).value);
@@ -175,7 +217,18 @@ export async function getNearby(origin: Coords, radiusM = 5000): Promise<Mosque[
   return merge(lists, origin);
 }
 
-export async function searchByName(q: string, origin: Coords): Promise<Mosque[]> {
+// Every mosque around Bama (the default view). `origin` only affects the
+// distances shown, so this works with or without location permission.
+export function getBamaMosques(origin: Coords = BAMA): Promise<Mosque[]> {
+  return fetchArea(BAMA, BAMA_RADIUS_M, origin);
+}
+
+// The "Nearby" filter: mosques within radiusM of the user.
+export function getNearby(origin: Coords, radiusM = 5000): Promise<Mosque[]> {
+  return fetchArea(origin, radiusM, origin);
+}
+
+export async function searchByName(q: string, origin: Coords, radiusM = 30000): Promise<Mosque[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
   const tasks: PromiseLike<Mosque[]>[] = [];
@@ -189,12 +242,21 @@ export async function searchByName(q: string, origin: Coords): Promise<Mosque[]>
     );
   }
 
-  const around = `[out:json][timeout:25];
-(
-  node["amenity"="place_of_worship"]["religion"="muslim"]["name"~"${trimmed.replace(/"/g, "")}",i](around:30000,${origin.lat},${origin.lng});
-  way["amenity"="place_of_worship"]["religion"="muslim"]["name"~"${trimmed.replace(/"/g, "")}",i](around:30000,${origin.lat},${origin.lng});
-);
-out center tags;`;
+  // Match the mosque's name, or the area it sits in (city / suburb / street),
+  // so searching a place like "Bama" returns the mosques there too.
+  const safe = trimmed.replace(/["\\]/g, "");
+  const key = `["amenity"="place_of_worship"]["religion"="muslim"]`;
+  const filters = [
+    `["name"~"${safe}",i]`,
+    `["addr:city"~"${safe}",i]`,
+    `["addr:suburb"~"${safe}",i]`,
+    `["addr:street"~"${safe}",i]`,
+  ];
+  const parts = filters.flatMap((f) => [
+    `  node${key}${f}(around:${radiusM},${origin.lat},${origin.lng});`,
+    `  way${key}${f}(around:${radiusM},${origin.lat},${origin.lng});`,
+  ]);
+  const around = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout center tags;`;
   tasks.push(overpass(around).then((els) => els.map((el) => osmToMosque(el, origin)).filter((m): m is Mosque => m != null)));
 
   const settled = await Promise.allSettled(tasks);

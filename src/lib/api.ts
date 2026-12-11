@@ -1,6 +1,6 @@
 // HTTP client for the Mosque Finder backend (see /server).
 // The database credentials live only on the server; the app just calls it.
-const baseUrl = (process.env.EXPO_PUBLIC_API_URL ?? "http://10.74.59.90:4000").replace(/\/+$/, "");
+const baseUrl = (process.env.EXPO_PUBLIC_API_URL ?? "http://10.74.59.90:4000" ).replace(/\/+$/, "");
 
 export const isApiConfigured = Boolean(baseUrl);
 

@@ -48,3 +48,4 @@ export function travelMinutes(m: number): { walk: number; drive: number } {
 export function mapsDirUrl(lat: number, lng: number, mode: "driving" | "walking" = "driving"): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${mode}`;
 }
+
