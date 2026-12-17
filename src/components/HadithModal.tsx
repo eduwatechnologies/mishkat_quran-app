@@ -21,7 +21,7 @@ export function HadithContent({ hadith }: { hadith: Hadith | null }) {
   );
 }
 
-export function HadithModal({ hadith, visible, onClose }: { hadith: Hadith | null; visible: boolean; onClose: () => void }) {
+export function HadithModal({ hadith, visible, onClose, onShare }: { hadith: Hadith | null; visible: boolean; onClose: () => void; onShare?: () => void }) {
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/40">
@@ -29,9 +29,16 @@ export function HadithModal({ hadith, visible, onClose }: { hadith: Hadith | nul
         <View className="h-[80%] rounded-t-[28px] bg-white">
           <View className="flex-row items-center justify-between px-5 pt-4">
             <Text className="text-ink text-[17px] font-bold">Hadith of the day</Text>
-            <Pressable onPress={onClose} accessibilityLabel="Close" className="h-9 w-9 items-center justify-center rounded-full bg-tint">
-              <Ionicons name="close" size={20} color="#0B3B27" />
-            </Pressable>
+            <View className="flex-row items-center">
+              {!!onShare && (
+                <Pressable onPress={onShare} accessibilityLabel="Share hadith" className="mr-2 h-9 w-9 items-center justify-center rounded-full bg-tint">
+                  <Ionicons name="share-social-outline" size={18} color="#0B3B27" />
+                </Pressable>
+              )}
+              <Pressable onPress={onClose} accessibilityLabel="Close" className="h-9 w-9 items-center justify-center rounded-full bg-tint">
+                <Ionicons name="close" size={20} color="#0B3B27" />
+              </Pressable>
+            </View>
           </View>
           <HadithContent hadith={hadith} />
         </View>

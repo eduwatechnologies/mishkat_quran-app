@@ -1,7 +1,7 @@
 // HTTP client for the Mosque Finder backend (see /server).
 // The database credentials live only on the server; the app just calls it.
-const baseUrl = "http://10.50.169.90:4000";
-// const baseUrl = "https://mishkatserver.vercel.app"
+// const baseUrl = "http://10.50.169.90:4000";
+const baseUrl = "https://mishkatserver.vercel.app"
 
 export const isApiConfigured = Boolean(baseUrl);
 

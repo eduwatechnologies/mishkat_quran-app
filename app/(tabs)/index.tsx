@@ -12,12 +12,14 @@ import { db, getKv } from "@/db";
 import { dateKey } from "@/api/islamic";
 import { getHadithOfDay } from "@/api/hadith";
 import { HadithModal } from "@/components/HadithModal";
+import { ShareHadithModal } from "@/components/ShareHadithModal";
 import { useCached } from "@/hooks/useCached";
 
 export default function Home() {
   const { timings, hijri, next, remainingMs, statusOf, error } = usePrayerTimes();
   const [last, setLast] = useState<{ surah: number; ayah: number; name: string } | null>(null);
   const [showHadith, setShowHadith] = useState(false);
+  const [shareHadith, setShareHadith] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -138,7 +140,13 @@ export default function Home() {
 
         <TodayCards />
       </ScrollView>
-      <HadithModal hadith={hadith} visible={showHadith} onClose={() => setShowHadith(false)} />
+      <HadithModal
+        hadith={hadith}
+        visible={showHadith}
+        onClose={() => setShowHadith(false)}
+        onShare={() => { setShowHadith(false); setShareHadith(true); }}
+      />
+      <ShareHadithModal hadith={hadith} visible={shareHadith} onClose={() => setShareHadith(false)} />
     </Screen>
   );
 }
