@@ -19,8 +19,8 @@ export type Settings = {
   kahfEnd: string;                            // "HH:MM"
   ayahOfDay: boolean;
   ayahHour: number;
-  morningJuz: boolean;                        // read a random Juz every morning
-  juzHour: number;                            // "HH:00" reminder hour
+  dailyHadith: boolean;                       // deliver a hadith every morning
+  hadithHour: number;                         // "HH:00" reminder hour
 };
 
 const DEFAULTS: Settings = {
@@ -41,8 +41,8 @@ const DEFAULTS: Settings = {
   kahfEnd: "07:00",
   ayahOfDay: false,
   ayahHour: 9,
-  morningJuz: false,
-  juzHour: 6,
+  dailyHadith: false,
+  hadithHour: 6,
 };
 
 type Store = Settings & { load: () => void; update: (p: Partial<Settings>) => void };

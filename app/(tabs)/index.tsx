@@ -9,11 +9,15 @@ import { TodayCards } from "@/components/TodayCards";
 import { DailyGoalCard } from "@/components/DailyGoalCard";
 import { PRAYERS, usePrayerTimes } from "@/hooks/usePrayerTimes";
 import { db, getKv } from "@/db";
-import { juzOfDay, juzRoute } from "@/services/juz";
+import { dateKey } from "@/api/islamic";
+import { getHadithOfDay } from "@/api/hadith";
+import { HadithModal } from "@/components/HadithModal";
+import { useCached } from "@/hooks/useCached";
 
 export default function Home() {
   const { timings, hijri, next, remainingMs, statusOf, error } = usePrayerTimes();
   const [last, setLast] = useState<{ surah: number; ayah: number; name: string } | null>(null);
+  const [showHadith, setShowHadith] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -31,7 +35,8 @@ export default function Home() {
   const greeting = hour < 12 ? "صباح الخير" : hour < 17 ? "نهارك سعيد" : "مساء الخير";
   const greetingIcon = hour < 12 ? "sunny-outline" : hour < 17 ? "partly-sunny-outline" : "moon-outline";
 
-  const juz = juzOfDay();
+  const day = dateKey();
+  const hadith = useCached(`hadith:${day}`, getHadithOfDay).data;
 
   return (
     <Screen>
@@ -100,25 +105,40 @@ export default function Home() {
           </View>
           <View className="rounded-2xl bg-ink px-5 py-3"><Text className="text-white font-semibold">{last ? "Resume" : "Open"}</Text></View>
         </Pressable>
-         {juz && (
-          <Pressable
-            onPress={() => router.push(juzRoute(juz))}
-            className="mx-4 mt-3 flex-row items-center rounded-3xl bg-[#0B3B27] p-4"
-          >
-            <View className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#12432F]">
-              <Text className="text-[#7BE3AC] text-[15px] font-bold">{juz.juz}</Text>
+        <Pressable onPress={() => setShowHadith(true)} className="mx-4 mt-3 rounded-3xl bg-[#0B3B27] p-4">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[#7BE3AC] text-[11px] font-bold tracking-wide">HADITH OF THE DAY</Text>
+            <View className="flex-row items-center">
+              <Text className="text-[#7BE3AC] text-[11px] font-semibold mr-1">Read</Text>
+              <Ionicons name="chevron-forward" size={14} color="#7BE3AC" />
             </View>
-            <View className="flex-1">
-              <Text className="text-[#7BE3AC] text-[11px] font-bold tracking-wide">TODAY'S JUZ · {juz.juz}/30</Text>
-              <Text className="text-[#E9FBF1] text-base font-semibold mt-0.5">Read Juz {juz.juz}</Text>
-              <Text className="text-[#BFE3CF] text-[13px]">Starts at {juz.englishName} {juz.surah}:{juz.ayah}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#7BE3AC" />
-          </Pressable>
-        )}
+          </View>
+          {!!hadith?.arabic && (
+            <Text numberOfLines={1} className="font-amiri text-[19px] leading-9 text-right text-[#E9FBF1] mt-2">{hadith.arabic}</Text>
+          )}
+          <Text numberOfLines={2} className="text-[#BFE3CF] text-[13px] leading-5 mt-1">
+            {hadith?.english ?? "Loading…"}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/mosques")}
+          className="mx-4 mt-3 flex-row items-center rounded-3xl bg-[#E9FFF3] p-4"
+        >
+          <View className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#0B3B27]">
+            <Ionicons name="location-outline" size={22} color="#7BE3AC" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[#008F5A] text-[11px] font-bold tracking-wide">MOSQUE FINDER</Text>
+            <Text className="text-ink text-base font-semibold mt-0.5">Find mosques near you</Text>
+            <Text className="text-muted text-[13px]">Map, directions & prayer times</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#008F5A" />
+        </Pressable>
 
         <TodayCards />
       </ScrollView>
+      <HadithModal hadith={hadith} visible={showHadith} onClose={() => setShowHadith(false)} />
     </Screen>
   );
 }

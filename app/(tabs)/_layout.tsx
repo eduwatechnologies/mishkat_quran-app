@@ -19,6 +19,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="quran" options={{ title: "Quran", tabBarIcon: icon("book-outline") }} />
       <Tabs.Screen name="salah" options={{ title: "Salah", tabBarIcon: icon("time-outline") }} />
       <Tabs.Screen name="tasbih" options={{ title: "Tasbih", tabBarIcon: icon("radio-button-on-outline") }} />
+      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings-outline") }} />
     </Tabs>
   );
 }

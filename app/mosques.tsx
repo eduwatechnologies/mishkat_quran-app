@@ -51,7 +51,12 @@ export default function Mosques() {
     setLoading(true);
     setError(null);
     try {
-      const found = await getNearby(origin);
+      // Paint the first source's results immediately; the slower source
+      // (usually Overpass) tops the list up once it answers.
+      const found = await getNearby(origin, 5000, (partial) => {
+        setList(partial);
+        setLoading(false);
+      });
       setList(found);
       cacheNearby(found);
     } catch (e: any) {

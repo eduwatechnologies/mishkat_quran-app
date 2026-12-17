@@ -9,8 +9,16 @@ export async function getCoords(): Promise<{ lat: number; lng: number; granted: 
     const perm = await Location.requestForegroundPermissionsAsync();
     granted = perm.granted;
     if (granted) {
-      const p = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({}));
-      return { lat: p.coords.latitude, lng: p.coords.longitude, granted };
+      // A cached fix is instant; only fall back to a fresh one, capped so a
+      // cold GPS start can't stall the screen indefinitely.
+      const cached = await Location.getLastKnownPositionAsync();
+      const fix =
+        cached ??
+        (await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
+        ]));
+      if (fix) return { lat: fix.coords.latitude, lng: fix.coords.longitude, granted };
     }
   } catch {}
   return { ...DEFAULT_COORDS, granted };

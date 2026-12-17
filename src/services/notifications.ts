@@ -6,7 +6,7 @@ import { dateKey } from "@/api/islamic";
 import { db, getKv, setKv } from "@/db";
 import { getCoords } from "./location";
 import { dailyGoal } from "./plan";
-import { juzOfDay, juzRoute } from "./juz";
+import { getHadithText, hadithNumberOfDay, NAWAWI_COUNT } from "@/api/hadith";
 import { useSettings } from "@/store/settings";
 
 Notifications.setNotificationHandler({
@@ -38,7 +38,7 @@ function ayahOfDay(d: Date) {
 export async function scheduleAll(askPermission = false): Promise<"off" | "denied" | "ok"> {
   const s = useSettings.getState();
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!(s.notify || s.readingReminder || s.fridayReminder || s.ayahOfDay || s.morningJuz)) return "off";
+  if (!(s.notify || s.readingReminder || s.fridayReminder || s.ayahOfDay || s.dailyHadith)) return "off";
 
   let perm = await Notifications.getPermissionsAsync();
   if (!perm.granted && askPermission) perm = await Notifications.requestPermissionsAsync();
@@ -86,14 +86,17 @@ export async function scheduleAll(askPermission = false): Promise<"off" | "denie
       }
     }
 
-    if (s.morningJuz) {
-      const j = juzOfDay(d);
-      const at = new Date(d); at.setHours(s.juzHour, 0, 0, 0);
-      if (j && at > now) {
-        await Notifications.scheduleNotificationAsync({
-          content: { title: `Your morning Juz · ${j.juz}/30`, body: `Read Juz ${j.juz}, starting at ${j.englishName} ${j.surah}:${j.ayah}.`, data: { route: juzRoute(j) } },
-          trigger: { type: T.DATE, date: at, channelId: "reminders" },
-        });
+    if (s.dailyHadith) {
+      const n = hadithNumberOfDay(d);
+      const at = new Date(d); at.setHours(s.hadithHour, 0, 0, 0);
+      if (at > now) {
+        const text = await getHadithText(n).catch(() => null);
+        if (text) {
+          await Notifications.scheduleNotificationAsync({
+            content: { title: `Hadith of the day · ${n}/${NAWAWI_COUNT}`, body: text.length > 160 ? `${text.slice(0, 157)}…` : text, data: { route: "/hadith" } },
+            trigger: { type: T.DATE, date: at, channelId: "reminders" },
+          });
+        }
       }
     }
 

@@ -3,7 +3,6 @@ import { ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, Scrol
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
 import { requestPinWidget } from "react-native-android-widget";
-import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "@/components/Screen";
 import { useCached } from "@/hooks/useCached";
@@ -173,7 +172,7 @@ export default function SettingsScreen() {
   const reschedule = async () => {
     refreshWidget().catch(() => {});
     const r = await scheduleAll(true);
-    if (r === "denied") { s.update({ notify: false, readingReminder: false, fridayReminder: false, ayahOfDay: false, morningJuz: false }); Alert.alert("Notifications are off", "Allow notifications for this app in your phone settings to get prayer reminders."); }
+    if (r === "denied") { s.update({ notify: false, readingReminder: false, fridayReminder: false, ayahOfDay: false, dailyHadith: false }); Alert.alert("Notifications are off", "Allow notifications for this app in your phone settings to get prayer reminders."); }
   };
   const change = async (p: Partial<Settings>) => { s.update(p); await reschedule(); };
   const toggleNotify = (v: boolean) => change({ notify: v });
@@ -205,7 +204,7 @@ export default function SettingsScreen() {
     ]);
 
   return (
-    <Screen bottom>
+    <Screen>
       {picker === "translation" ? (
         <Picker title="Translation" searchable value={s.translation} onClose={() => setPicker(null)} onSelect={applyTranslation}
           items={translations.map((t) => ({ id: t.identifier, label: t.englishName, sub: `${t.language.toUpperCase()} · ${t.name}` }))} />
@@ -228,11 +227,7 @@ export default function SettingsScreen() {
         />
       ) : (
         <>
-          <View className="flex-row items-center px-3 pt-1">
-            <Pressable onPress={() => router.back()} accessibilityLabel="Back" className="h-11 w-11 items-center justify-center"><Ionicons name="chevron-back" size={26} color="#0B3B27" /></Pressable>
-            <Text className="flex-1 text-center text-ink text-[17px] font-bold">Settings</Text>
-            <View className="w-11" />
-          </View>
+          <Text className="text-ink text-[17px] font-bold text-center pt-3">Settings</Text>
           {busy && <View className="mx-4 mt-2 flex-row items-center rounded-2xl bg-tint px-4 py-3"><ActivityIndicator color="#0F7A49" /><Text className="ml-3 text-ink text-sm font-semibold">{busy}</Text></View>}
 
           <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
@@ -283,10 +278,10 @@ export default function SettingsScreen() {
               {s.ayahOfDay && <Row label="Time"><Hours value={s.ayahHour} options={[6, 7, 9, 12]} onPick={(h) => change({ ayahHour: h })} /></Row>}
             </Group>
 
-            <Group title="Morning Juz">
-              <Row label="Random Juz every morning"><Switch value={s.morningJuz} onValueChange={(v) => change({ morningJuz: v })} trackColor={{ true: "#17885A" }} /></Row>
-              {s.morningJuz && <Row label="Time"><Hours value={s.juzHour} options={[5, 6, 7, 8]} onPick={(h) => change({ juzHour: h })} /></Row>}
-              <Text className="text-muted text-xs py-3 leading-5">A different Juz is chosen for you each day. The reminder opens it in the reader.</Text>
+            <Group title="Daily Hadith">
+              <Row label="Hadith every morning"><Switch value={s.dailyHadith} onValueChange={(v) => change({ dailyHadith: v })} trackColor={{ true: "#17885A" }} /></Row>
+              {s.dailyHadith && <Row label="Time"><Hours value={s.hadithHour} options={[5, 6, 7, 8]} onPick={(h) => change({ hadithHour: h })} /></Row>}
+              <Text className="text-muted text-xs py-3 leading-5">A different hadith from An-Nawawi's collection is chosen for you each day. The reminder opens it in the app.</Text>
             </Group>
 
             <Group title="Friday · Surah Al-Kahf">
@@ -330,9 +325,6 @@ export default function SettingsScreen() {
                 <Ionicons name="open-outline" size={20} color="#4F6B5D" />
               </Row>
             </Group>
-
-            <Text className="text-brand text-xs text-center mt-8 px-8">A sadaqah jariyah in memory of [NAME]</Text>
-            <Text className="text-muted text-[11px] text-center mt-2 px-8">Quran, audio, prayer times and Islamic calendar data from Islamic Network (AlQuran Cloud, AlAdhan, Pray and Events APIs).</Text>
           </ScrollView>
         </>
       )}

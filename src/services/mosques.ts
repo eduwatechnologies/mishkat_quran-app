@@ -75,9 +75,14 @@ const OVERPASS_ENDPOINTS = [
 
 const OVERPASS_UA = "MishKat/1.0 (mosque finder; OSM data)";
 
+// Caps each mirror attempt so one slow/hanging server can't stall the map.
+const OVERPASS_TIMEOUT_MS = 8000;
+
 async function overpass(query: string): Promise<any[]> {
   let lastError: unknown = new Error("Overpass unavailable");
   for (const url of OVERPASS_ENDPOINTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), OVERPASS_TIMEOUT_MS);
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -87,6 +92,7 @@ async function overpass(query: string): Promise<any[]> {
           Accept: "application/json",
         },
         body: "data=" + encodeURIComponent(query),
+        signal: controller.signal,
       });
       const text = await res.text();
       let json: any;
@@ -102,6 +108,8 @@ async function overpass(query: string): Promise<any[]> {
       return json.elements ?? [];
     } catch (e) {
       lastError = e;
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Overpass unavailable");
@@ -190,11 +198,30 @@ const AREA_QUERY = (lat: number, lng: number, radiusM: number) => `
 );
 out center tags;`;
 
+// Called with a partial result as each source (community DB / OSM) answers.
+export type MosqueUpdate = (list: Mosque[]) => void;
+
 // Queries the area around `center` within radiusM, but measures and sorts
 // results by their distance from `origin` (the user when known, else the
-// area centre).
-async function fetchArea(center: Coords, radiusM: number, origin: Coords): Promise<Mosque[]> {
-  const tasks: PromiseLike<Mosque[]>[] = [];
+// area centre). `onUpdate` fires as soon as the first source answers so the
+// map can paint without waiting on the slowest one; the promise resolves
+// once both settle.
+async function fetchArea(
+  center: Coords,
+  radiusM: number,
+  origin: Coords,
+  onUpdate?: MosqueUpdate
+): Promise<Mosque[]> {
+  const dbList: Mosque[] = [];
+  const osmList: Mosque[] = [];
+  const tasks: Promise<void>[] = [];
+  let anySucceeded = false;
+
+  // Emit whatever has arrived so far, so the slower source only tops up the
+  // list instead of blocking the first paint.
+  const emit = () => {
+    if (onUpdate && (dbList.length || osmList.length)) onUpdate(merge([dbList, osmList], origin));
+  };
 
   if (isApiConfigured) {
     tasks.push(
@@ -202,30 +229,39 @@ async function fetchArea(center: Coords, radiusM: number, origin: Coords): Promi
         method: "POST",
         body: { lat: center.lat, lng: center.lng, radius: radiusM },
       })
+        .then((list) => {
+          dbList.push(...list);
+          anySucceeded = true;
+          emit();
+        })
+        .catch(() => {})
     );
   }
 
   tasks.push(
-    overpass(AREA_QUERY(center.lat, center.lng, radiusM)).then((els) =>
-      els.map((el) => osmToMosque(el, origin)).filter((m): m is Mosque => m != null)
-    )
+    overpass(AREA_QUERY(center.lat, center.lng, radiusM))
+      .then((els) => {
+        osmList.push(...els.map((el) => osmToMosque(el, origin)).filter((m): m is Mosque => m != null));
+        anySucceeded = true;
+        emit();
+      })
+      .catch(() => {})
   );
 
-  const settled = await Promise.allSettled(tasks);
-  const lists = settled.filter((s) => s.status === "fulfilled").map((s) => (s as PromiseFulfilledResult<Mosque[]>).value);
-  if (!lists.length) throw new Error("Couldn't load mosques. Check your connection.");
-  return merge(lists, origin);
+  await Promise.all(tasks);
+  if (!anySucceeded) throw new Error("Couldn't load mosques. Check your connection.");
+  return merge([dbList, osmList], origin);
 }
 
 // Every mosque around Bama (the default view). `origin` only affects the
 // distances shown, so this works with or without location permission.
-export function getBamaMosques(origin: Coords = BAMA): Promise<Mosque[]> {
-  return fetchArea(BAMA, BAMA_RADIUS_M, origin);
+export function getBamaMosques(origin: Coords = BAMA, onUpdate?: MosqueUpdate): Promise<Mosque[]> {
+  return fetchArea(BAMA, BAMA_RADIUS_M, origin, onUpdate);
 }
 
 // The "Nearby" filter: mosques within radiusM of the user.
-export function getNearby(origin: Coords, radiusM = 5000): Promise<Mosque[]> {
-  return fetchArea(origin, radiusM, origin);
+export function getNearby(origin: Coords, radiusM = 5000, onUpdate?: MosqueUpdate): Promise<Mosque[]> {
+  return fetchArea(origin, radiusM, origin, onUpdate);
 }
 
 export async function searchByName(q: string, origin: Coords, radiusM = 30000): Promise<Mosque[]> {
